@@ -26,8 +26,10 @@ export interface Env {
   LOGO_URL?: string;
 }
 
-/** Package version - updated at release time */
-const PACKAGE_VERSION = "1.2.0";
+/** Package version injected by the Worker build from package.json. */
+declare const __PACKAGE_VERSION__: string | undefined;
+const PACKAGE_VERSION =
+  typeof __PACKAGE_VERSION__ === "string" ? __PACKAGE_VERSION__ : "0.0.0-dev";
 
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",

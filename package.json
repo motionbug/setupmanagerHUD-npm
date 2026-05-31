@@ -1,6 +1,6 @@
 {
   "name": "@motionbug/setupmanagerhud-core",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Real-time webhook dashboard for Setup Manager - deploy to Cloudflare Workers",
   "license": "MIT",
   "repository": {
@@ -24,7 +24,7 @@
     "./sync-assets": "./dist-scripts/sync-assets.js"
   },
   "bin": {
-    "setupmanagerhud-sync": "./dist-scripts/sync-all.js"
+    "setupmanagerhud-sync": "dist-scripts/sync-all.js"
   },
   "files": [
     "dist",
@@ -39,8 +39,9 @@
   "scripts": {
     "build:ui": "vite build",
     "build:worker": "tsup",
+    "check:worker-version": "node scripts/check-worker-version.js",
     "build:scripts": "shx mkdir -p dist-scripts && shx cp scripts/sync-migrations.js scripts/sync-assets.js scripts/sync-all.js dist-scripts/ && shx chmod +x dist-scripts/sync-all.js",
-    "build": "npm run build:ui && npm run build:worker && npm run build:scripts",
+    "build": "npm run build:ui && npm run build:worker && npm run check:worker-version && npm run build:scripts",
     "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy",
     "prepublishOnly": "npm run build",
     "dev": "vite dev",
