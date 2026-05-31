@@ -37,6 +37,8 @@ it does, publishing is skipped.
 
 ### Manual publishing
 
-Manual publishing is not recommended. If you must publish manually, do not push
-a matching version tag afterward unless you expect the publish workflow to skip
-because the npm version already exists.
+Manual publishing is not recommended. npm now enforces stricter account and
+2FA rules for this package, so a repository owner may need to run the publish
+commands from an authenticated local Terminal. If you must publish manually, do
+not push a matching version tag afterward unless you expect the publish workflow
+to skip because the npm version already exists.
