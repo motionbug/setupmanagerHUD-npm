@@ -1,47 +1,42 @@
-# Setup Manager HUD Documentation
+# Setup Manager HUD Package Docs
 
-Extended documentation for Setup Manager HUD deployment, security, and troubleshooting.
+This repository contains the source for the
+`@motionbug/setupmanagerhud-core` npm package.
+
+Looking to deploy Setup Manager HUD? Use the starter repository instead:
+[motionbug/setupmanagerhud-starter](https://github.com/motionbug/setupmanagerhud-starter).
+Deployment, configuration, security, troubleshooting, and upgrade docs live
+there.
 
 | Page | Description |
 |------|-------------|
-| [Security](Security.md) | Required webhook token setup, optional Cloudflare Access, rate limiting |
-| [Configuration](Configuration.md) | D1 database, environment variables, wrangler.toml |
-| [Troubleshooting](Troubleshooting.md) | Common issues and debugging tips |
-| [Design Principles](design-principles.md) | UI/UX guidelines for the dashboard |
-
-For quick start and deployment, see the main [README](../README.md).
+| [Design Principles](design-principles.md) | UI/UX guidelines for dashboard development |
 
 ## Publishing to npm
 
-The `@motionbug/setupmanagerhud-core` package is published automatically when you push a version tag.
+The package is published by the GitHub Actions workflow when a version tag is
+pushed. The workflow first checks whether that version already exists on npm; if
+it does, publishing is skipped.
 
-### Setup (one-time)
+### Release checklist
 
-1. Create an npm access token at https://www.npmjs.com/settings/~/tokens
-   - Select "Automation" token type
-   - Copy the token (starts with `npm_`)
-
-2. Add the token to GitHub repository secrets:
-   - Go to Settings > Secrets and variables > Actions
-   - Create secret named `NPM_TOKEN`
-   - Paste the npm token
-
-### Publishing a new version
-
-1. Update version in `packages/core/package.json`
-2. Commit the version bump
-3. Create and push a tag:
+1. Confirm the repo is clean and tests pass:
    ```bash
-   git tag v1.2.0
-   git push origin v1.2.0
+   npm run test:all
    ```
+2. Bump the package version:
+   ```bash
+   npm version patch
+   ```
+3. Push the commit and tag:
+   ```bash
+   git push origin main --tags
+   ```
+4. Confirm the GitHub Action published the package.
+5. Update the starter repo dependency if needed.
 
-The GitHub Action will run tests and publish to npm automatically.
+### Manual publishing
 
-### Manual publishing (not recommended)
-
-```bash
-cd packages/core
-npm run build
-npm publish --access public
-```
+Manual publishing is not recommended. If you must publish manually, do not push
+a matching version tag afterward unless you expect the publish workflow to skip
+because the npm version already exists.

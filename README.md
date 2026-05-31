@@ -2,11 +2,7 @@
 
 A real-time webhook dashboard for [Setup Manager](https://github.com/jamf/setup-manager) that helps you monitor macOS device enrollments as they happen.
 
-Built with React, shadcn/ui, and Cloudflare Workers.
-
-| Dark Mode | Light Mode |
-|-----------|------------|
-| ![Dark Mode](./docs/setupmanagerhud-dark.png) | ![Light Mode](./docs/setupmanagerhud-light.png) |
+Built with React and Cloudflare Workers.
 
 ## Deploy
 
@@ -14,7 +10,8 @@ Built with React, shadcn/ui, and Cloudflare Workers.
 
 [![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/motionbug/setupmanagerhud-starter)
 
-See [setupmanagerhud-starter](https://github.com/motionbug/setupmanagerhud-starter) for deployment instructions and upgrade workflow.
+See [setupmanagerhud-starter](https://github.com/motionbug/setupmanagerhud-starter)
+for deployment, configuration, security, troubleshooting, and upgrade docs.
 
 ## About This Repository
 
@@ -40,9 +37,9 @@ npm test             # Run tests
 
 ## Documentation
 
-- [Configuration](docs/Configuration.md) - D1, environment variables, Cloudflare Access
-- [Security](docs/Security.md) - Webhook tokens, JWT validation, rate limiting
-- [Troubleshooting](docs/Troubleshooting.md) - Common issues and solutions
+- [Package docs](docs/README.md)
+- [Design principles](docs/design-principles.md)
+- [Deployment docs](https://github.com/motionbug/setupmanagerhud-starter/tree/main/docs)
 
 ## License
 
