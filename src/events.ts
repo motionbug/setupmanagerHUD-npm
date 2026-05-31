@@ -287,8 +287,18 @@ export async function toggleArchive(
   env: EventsEnv,
   eventId: string
 ): Promise<{ eventId: string; isArchived: boolean } | null> {
+  const updateResult = await env.DB.prepare(
+    "UPDATE events SET is_archived = 1 - is_archived WHERE event_id = ?"
+  )
+    .bind(eventId)
+    .run();
+
+  if (updateResult.meta?.changes === 0) {
+    return null;
+  }
+
   const result = await env.DB.prepare(
-    "UPDATE events SET is_archived = 1 - is_archived WHERE event_id = ? RETURNING event_id, is_archived"
+    "SELECT event_id, is_archived FROM events WHERE event_id = ?"
   )
     .bind(eventId)
     .first<{ event_id: string; is_archived: number }>();

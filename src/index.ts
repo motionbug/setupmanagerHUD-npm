@@ -31,6 +31,9 @@ declare const __PACKAGE_VERSION__: string | undefined;
 const PACKAGE_VERSION =
   typeof __PACKAGE_VERSION__ === "string" ? __PACKAGE_VERSION__ : "0.0.0-dev";
 
+const API_EVENTS_PREFIX = "/api/events/";
+const ARCHIVE_SUFFIX = "/archive";
+
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
@@ -426,11 +429,16 @@ async function handleEvents(request: Request, env: Env): Promise<Response> {
 async function handleArchiveToggle(request: Request, env: Env, eventId: string): Promise<Response> {
   if (!env.DB) return databaseUnavailable(request);
 
-  const result = await toggleArchive(env, eventId);
-  if (!result) {
-    return json({ error: "Event not found" }, 404, request);
+  try {
+    const result = await toggleArchive(env, eventId);
+    if (!result) {
+      return json({ error: "Event not found" }, 404, request);
+    }
+    return json(result, 200, request);
+  } catch (error) {
+    console.error("Archive toggle failed:", error);
+    return json({ error: "Archive failed" }, 500, request);
   }
-  return json(result, 200, request);
 }
 
 // GET /api/stats
@@ -563,9 +571,12 @@ export const app = {
     if (url.pathname === "/api/events" && request.method === "GET") {
       return handleEvents(request, env);
     }
-    if (url.pathname.startsWith("/api/events/") && url.pathname.endsWith("/archive") && request.method === "PATCH") {
-      const pathParts = url.pathname.split("/");
-      const eventId = decodeURIComponent(pathParts[3]);
+    if (url.pathname.startsWith(API_EVENTS_PREFIX) && url.pathname.endsWith(ARCHIVE_SUFFIX) && request.method === "PATCH") {
+      const encodedEventId = url.pathname.slice(
+        API_EVENTS_PREFIX.length,
+        -ARCHIVE_SUFFIX.length,
+      );
+      const eventId = decodeURIComponent(encodedEventId);
       return handleArchiveToggle(request, env, eventId);
     }
     if (url.pathname === "/api/stats" && request.method === "GET") {

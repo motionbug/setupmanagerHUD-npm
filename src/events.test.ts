@@ -212,6 +212,7 @@ describe("events D1 storage", () => {
 
   describe("toggleArchive", () => {
     it("toggles archive state and returns updated record", async () => {
+      run.mockResolvedValue({ success: true, meta: { changes: 1 } });
       first.mockResolvedValue({
         event_id: "test-event-1",
         is_archived: 1,
@@ -221,12 +222,13 @@ describe("events D1 storage", () => {
 
       expect(prepare).toHaveBeenCalledWith(expect.stringContaining("UPDATE events"));
       expect(prepare).toHaveBeenCalledWith(expect.stringContaining("SET is_archived = 1 - is_archived"));
-      expect(prepare).toHaveBeenCalledWith(expect.stringContaining("RETURNING"));
+      expect(prepare).toHaveBeenCalledWith(expect.stringContaining("SELECT event_id, is_archived"));
       expect(bind).toHaveBeenCalledWith("test-event-1");
       expect(result).toEqual({ eventId: "test-event-1", isArchived: true });
     });
 
     it("returns null when event not found", async () => {
+      run.mockResolvedValue({ success: true, meta: { changes: 0 } });
       first.mockResolvedValue(null);
 
       const result = await toggleArchive(mockEnv, "nonexistent");
@@ -235,6 +237,7 @@ describe("events D1 storage", () => {
     });
 
     it("returns isArchived: false when toggled to unarchived", async () => {
+      run.mockResolvedValue({ success: true, meta: { changes: 1 } });
       first.mockResolvedValue({
         event_id: "test-event-1",
         is_archived: 0,
