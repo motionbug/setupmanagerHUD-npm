@@ -31,7 +31,7 @@ export interface FetchEventsOptions {
   search?: string;
   timeRange?: TimeRangeFilter;
   failedOnly?: boolean;
-  archived?: boolean;
+  disabled?: boolean;
 }
 
 export interface EventStats {
@@ -185,10 +185,8 @@ export async function fetchEvents(
     bindings.push(cutoff);
   }
 
-  // Archive filter: default to non-archived records unless explicitly including archived
-  if (!normalizedOptions.archived) {
-    clauses.push("is_archived = 0");
-  }
+  // Disabled rows are stored in the legacy is_archived column.
+  clauses.push(normalizedOptions.disabled ? "is_archived = 1" : "is_archived = 0");
 
   const search = normalizedOptions.search?.trim();
   if (search) {
@@ -283,10 +281,10 @@ export async function fetchEventStats(env: EventsEnv): Promise<EventStats> {
   };
 }
 
-export async function toggleArchive(
+export async function toggleDisabled(
   env: EventsEnv,
   eventId: string
-): Promise<{ eventId: string; isArchived: boolean } | null> {
+): Promise<{ eventId: string; disabled: boolean } | null> {
   const updateResult = await env.DB.prepare(
     "UPDATE events SET is_archived = 1 - is_archived WHERE event_id = ?"
   )
@@ -309,6 +307,6 @@ export async function toggleArchive(
 
   return {
     eventId: result.event_id,
-    isArchived: result.is_archived === 1,
+    disabled: result.is_archived === 1,
   };
 }

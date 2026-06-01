@@ -24,88 +24,88 @@ const mockEvent: StoredEvent = {
   },
 };
 
-describe("EventsTable - Archive Buttons (UI-02, UI-03)", () => {
-  it("renders archive button in Active view", () => {
-    const onArchive = vi.fn();
+describe("EventsTable - Disable Buttons (UI-02, UI-03)", () => {
+  it("renders disable button in Active view", () => {
+    const onDisableToggle = vi.fn();
 
     render(
       <TooltipProvider>
         <EventsTable
           events={[mockEvent]}
-          showArchived={false}
-          archivingIds={new Set()}
-          onArchive={onArchive}
+          showDisabled={false}
+          disablingIds={new Set()}
+          onDisableToggle={onDisableToggle}
         />
       </TooltipProvider>
     );
 
-    const archiveButton = screen.getByRole("button", { name: /archive/i });
-    expect(archiveButton).toBeInTheDocument();
+    const disableButton = screen.getByRole("button", { name: /disable/i });
+    expect(disableButton).toBeInTheDocument();
   });
 
-  it("renders unarchive button in Archived view", () => {
-    const onArchive = vi.fn();
+  it("renders enable button in Disabled view", () => {
+    const onDisableToggle = vi.fn();
 
     render(
       <TooltipProvider>
         <EventsTable
           events={[mockEvent]}
-          showArchived={true}
-          archivingIds={new Set()}
-          onArchive={onArchive}
+          showDisabled={true}
+          disablingIds={new Set()}
+          onDisableToggle={onDisableToggle}
         />
       </TooltipProvider>
     );
 
-    const unarchiveButton = screen.getByRole("button", { name: /unarchive/i });
-    expect(unarchiveButton).toBeInTheDocument();
+    const enableButton = screen.getByRole("button", { name: /enable/i });
+    expect(enableButton).toBeInTheDocument();
   });
 
-  it("calls onArchive with eventId and index when archive button clicked", async () => {
+  it("calls onDisableToggle with eventId and index when disable button clicked", async () => {
     const user = userEvent.setup();
-    const onArchive = vi.fn();
+    const onDisableToggle = vi.fn();
 
     render(
       <TooltipProvider>
         <EventsTable
           events={[mockEvent]}
-          showArchived={false}
-          archivingIds={new Set()}
-          onArchive={onArchive}
+          showDisabled={false}
+          disablingIds={new Set()}
+          onDisableToggle={onDisableToggle}
         />
       </TooltipProvider>
     );
 
-    const archiveButton = screen.getByRole("button", { name: /archive/i });
-    await user.click(archiveButton);
+    const disableButton = screen.getByRole("button", { name: /disable/i });
+    await user.click(disableButton);
 
-    expect(onArchive).toHaveBeenCalledWith("test-event-1", 0);
+    expect(onDisableToggle).toHaveBeenCalledWith("test-event-1", 0);
   });
 
-  it("calls onArchive with eventId and index when unarchive button clicked", async () => {
+  it("calls onDisableToggle with eventId and index when enable button clicked", async () => {
     const user = userEvent.setup();
-    const onArchive = vi.fn();
+    const onDisableToggle = vi.fn();
 
     render(
       <TooltipProvider>
         <EventsTable
           events={[mockEvent]}
-          showArchived={true}
-          archivingIds={new Set()}
-          onArchive={onArchive}
+          showDisabled={true}
+          disablingIds={new Set()}
+          onDisableToggle={onDisableToggle}
         />
       </TooltipProvider>
     );
 
-    const unarchiveButton = screen.getByRole("button", { name: /unarchive/i });
-    await user.click(unarchiveButton);
+    const enableButton = screen.getByRole("button", { name: /enable/i });
+    await user.click(enableButton);
 
-    expect(onArchive).toHaveBeenCalledWith("test-event-1", 0);
+    expect(onDisableToggle).toHaveBeenCalledWith("test-event-1", 0);
   });
 
   it("passes correct row index for multiple events", async () => {
     const user = userEvent.setup();
-    const onArchive = vi.fn();
+    const onDisableToggle = vi.fn();
     const events = [
       { ...mockEvent, eventId: "event-1" },
       { ...mockEvent, eventId: "event-2" },
@@ -116,9 +116,9 @@ describe("EventsTable - Archive Buttons (UI-02, UI-03)", () => {
       <TooltipProvider>
         <EventsTable
           events={events}
-          showArchived={false}
-          archivingIds={new Set()}
-          onArchive={onArchive}
+          showDisabled={false}
+          disablingIds={new Set()}
+          onDisableToggle={onDisableToggle}
         />
       </TooltipProvider>
     );
@@ -126,11 +126,11 @@ describe("EventsTable - Archive Buttons (UI-02, UI-03)", () => {
     const rows = screen.getAllByRole("row");
     // Skip header row (index 0), get second event row (index 2)
     const secondEventRow = rows[2];
-    const archiveButton = within(secondEventRow).getByRole("button", { name: /archive/i });
+    const disableButton = within(secondEventRow).getByRole("button", { name: /disable/i });
 
-    await user.click(archiveButton);
+    await user.click(disableButton);
 
     // Should pass index 1 (second event in array)
-    expect(onArchive).toHaveBeenCalledWith("event-2", 1);
+    expect(onDisableToggle).toHaveBeenCalledWith("event-2", 1);
   });
 });

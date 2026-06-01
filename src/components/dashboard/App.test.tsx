@@ -60,10 +60,10 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
     mockToastError = toast.error as any;
   });
 
-  it("removes event from view immediately on archive click (optimistic UI)", async () => {
+  it("removes event from view immediately on disable click (optimistic UI)", async () => {
     const user = userEvent.setup();
 
-    // Mock delayed archive response to verify optimistic behavior
+    // Mock delayed disable response to verify optimistic behavior
     (global.fetch as any).mockImplementation((url: string) => {
       if (url.includes("/api/config")) {
         return Promise.resolve({
@@ -77,7 +77,7 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           }),
         });
       }
-      if (url.includes("/archive")) {
+      if (url.includes("/disabled")) {
         // Delay response to verify UI updates before API completes
         return new Promise((resolve) =>
           setTimeout(() => resolve({ ok: true, json: () => Promise.resolve({}) }), 200)
@@ -95,9 +95,9 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
     // Wait for initial render
     await waitFor(() => expect(screen.getByText("TEST001")).toBeInTheDocument());
 
-    // Click archive button
-    const archiveButton = screen.getByRole("button", { name: /archive/i });
-    await user.click(archiveButton);
+    // Click disable button
+    const disableButton = screen.getByRole("button", { name: /disable/i });
+    await user.click(disableButton);
 
     // Row should be visually hidden immediately (opacity-0) before API response
     // The element stays in DOM but becomes invisible via CSS transition
@@ -107,10 +107,10 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
     }, { timeout: 100 });
   });
 
-  it("removes row from view after successful archive", async () => {
+  it("removes row from view after successful disable", async () => {
     const user = userEvent.setup();
 
-    // Mock successful archive
+    // Mock successful disable
     (global.fetch as any).mockImplementation((url: string) => {
       if (url.includes("/api/config")) {
         return Promise.resolve({
@@ -124,7 +124,7 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           }),
         });
       }
-      if (url.includes("/archive")) {
+      if (url.includes("/disabled")) {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
@@ -138,8 +138,8 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
 
     await waitFor(() => expect(screen.getByText("TEST001")).toBeInTheDocument());
 
-    const archiveButton = screen.getByRole("button", { name: /archive/i });
-    await user.click(archiveButton);
+    const disableButton = screen.getByRole("button", { name: /disable/i });
+    await user.click(disableButton);
 
     // Row should eventually disappear
     await waitFor(() => {
@@ -147,10 +147,10 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
     });
   });
 
-  it("shows error toast and restores row on archive failure", async () => {
+  it("shows error toast and restores row on disable failure", async () => {
     const user = userEvent.setup();
 
-    // Mock failed archive
+    // Mock failed disable
     (global.fetch as any).mockImplementation((url: string) => {
       if (url.includes("/api/config")) {
         return Promise.resolve({
@@ -164,7 +164,7 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           }),
         });
       }
-      if (url.includes("/archive")) {
+      if (url.includes("/disabled")) {
         return Promise.resolve({ ok: false, status: 500 });
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
@@ -178,8 +178,8 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
 
     await waitFor(() => expect(screen.getByText("TEST001")).toBeInTheDocument());
 
-    const archiveButton = screen.getByRole("button", { name: /archive/i });
-    await user.click(archiveButton);
+    const disableButton = screen.getByRole("button", { name: /disable/i });
+    await user.click(disableButton);
 
     // Wait for API call to fail and rollback
     await waitFor(() => {
@@ -187,18 +187,18 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
       expect(screen.getByText("TEST001")).toBeInTheDocument();
       // Toast error should be called
       expect(mockToastError).toHaveBeenCalledWith(
-        "Archive failed",
+        "Disable failed",
         expect.objectContaining({
-          description: expect.stringContaining("Could not archive this enrollment"),
+          description: expect.stringContaining("Could not disable this enrollment"),
         })
       );
     });
   });
 
-  it("shows unarchive-specific error message when unarchiving fails", async () => {
+  it("shows enable-specific error message when enabling fails", async () => {
     const user = userEvent.setup();
 
-    // Mock archived events fetch
+    // Mock disabled events fetch
     (global.fetch as any).mockImplementation((url: string) => {
       if (url.includes("/api/config")) {
         return Promise.resolve({
@@ -212,12 +212,12 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           }),
         });
       }
-      if (url.includes("archived=true")) {
+      if (url.includes("disabled=true")) {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve([
             {
-              eventId: "archived-event-1",
+              eventId: "disabled-event-1",
               timestamp: Date.now(),
               payload: {
                 event: "com.jamf.setupmanager.finished",
@@ -230,14 +230,14 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
                 modelIdentifier: "Mac15,3",
                 macOSBuild: "24A335",
                 macOSVersion: "15.0",
-                serialNumber: "ARCHIVED001",
+                serialNumber: "DISABLED001",
                 setupManagerVersion: "2.0.0",
               },
             },
           ]),
         });
       }
-      if (url.includes("/archive")) {
+      if (url.includes("/disabled")) {
         return Promise.resolve({ ok: false, status: 500 });
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
@@ -249,30 +249,30 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
       </TooltipProvider>
     );
 
-    // Switch to archived view
-    await waitFor(() => expect(screen.getByRole("tab", { name: /archived/i })).toBeInTheDocument());
-    const archivedTab = screen.getByRole("tab", { name: /archived/i });
-    await user.click(archivedTab);
+    // Switch to disabled view
+    await waitFor(() => expect(screen.getByRole("tab", { name: /disabled/i })).toBeInTheDocument());
+    const disabledTab = screen.getByRole("tab", { name: /disabled/i });
+    await user.click(disabledTab);
 
-    // Wait for archived events to load
-    await waitFor(() => expect(screen.getByText("ARCHIVED001")).toBeInTheDocument());
+    // Wait for disabled events to load
+    await waitFor(() => expect(screen.getByText("DISABLED001")).toBeInTheDocument());
 
-    // Click unarchive button
-    const unarchiveButton = screen.getByRole("button", { name: /unarchive/i });
-    await user.click(unarchiveButton);
+    // Click enable button
+    const enableButton = screen.getByRole("button", { name: /enable/i });
+    await user.click(enableButton);
 
     // Wait for API call to fail and rollback
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith(
-        "Unarchive failed",
+        "Enable failed",
         expect.objectContaining({
-          description: expect.stringContaining("Could not unarchive this enrollment"),
+          description: expect.stringContaining("Could not enable this enrollment"),
         })
       );
     }, { timeout: 3000 });
   });
 
-  it("uses encodeURIComponent for eventId in archive request URL", async () => {
+  it("uses encodeURIComponent for eventId in disable request URL", async () => {
     const user = userEvent.setup();
     const fetchSpy = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
 
@@ -289,7 +289,7 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           }),
         });
       }
-      if (url.includes("/archive")) {
+      if (url.includes("/disabled")) {
         fetchSpy(url);
         return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
       }
@@ -304,8 +304,8 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
 
     await waitFor(() => expect(screen.getByText("TEST001")).toBeInTheDocument());
 
-    const archiveButton = screen.getByRole("button", { name: /archive/i });
-    await user.click(archiveButton);
+    const disableButton = screen.getByRole("button", { name: /disable/i });
+    await user.click(disableButton);
 
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenCalled();
@@ -316,6 +316,6 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
     // but real eventIds like "com.jamf.setupmanager.started:SERIAL:timestamp:uuid"
     // would have colons encoded as %3A
     const callUrl = fetchSpy.mock.calls[0][0];
-    expect(callUrl).toBe("/api/events/test-event-1/archive");
+    expect(callUrl).toBe("/api/events/test-event-1/disabled");
   });
 });

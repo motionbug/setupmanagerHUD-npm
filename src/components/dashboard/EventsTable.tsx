@@ -80,12 +80,12 @@ function NetworkIndicator({ download, upload }: { download?: number; upload?: nu
 interface EventsTableProps {
   events: StoredEvent[];
   maxVisible?: number;
-  showArchived: boolean;
-  archivingIds: Set<string>;
-  onArchive: (eventId: string, index: number) => void;
+  showDisabled: boolean;
+  disablingIds: Set<string>;
+  onDisableToggle: (eventId: string, index: number) => void;
 }
 
-export function EventsTable({ events, maxVisible = 50, showArchived, archivingIds, onArchive }: EventsTableProps) {
+export function EventsTable({ events, maxVisible = 50, showDisabled, disablingIds, onDisableToggle }: EventsTableProps) {
   const [expandedRows, setExpandedRows] = React.useState<Set<string>>(new Set());
   const visibleEvents = events.slice(0, maxVisible);
 
@@ -138,14 +138,14 @@ export function EventsTable({ events, maxVisible = 50, showArchived, archivingId
               const isFinished = isFinishedWebhook(payload);
               const actions = isFinished ? (payload.enrollmentActions || []) : [];
               const failedCount = countFailedActions(actions);
-              const isArchiving = archivingIds.has(event.eventId);
+              const isDisabling = disablingIds.has(event.eventId);
 
               return (
                 <React.Fragment key={event.eventId}>
                   <TableRow
                     className={cn(
                       "hover:bg-surface-raised border-0",
-                      isArchiving && "opacity-0 pointer-events-none transition-opacity duration-200"
+                      isDisabling && "opacity-0 pointer-events-none transition-opacity duration-200"
                     )}
                   >
                     <TableCell className="py-3.5 px-4">
@@ -215,19 +215,19 @@ export function EventsTable({ events, maxVisible = 50, showArchived, archivingId
                             variant="ghost"
                             size="icon"
                             className="h-8 w-8 hover:bg-control-hover rounded-lg"
-                            onClick={() => onArchive(event.eventId, rowIndex)}
-                            disabled={isArchiving}
-                            aria-label={showArchived ? "Unarchive" : "Archive"}
+                            onClick={() => onDisableToggle(event.eventId, rowIndex)}
+                            disabled={isDisabling}
+                            aria-label={showDisabled ? "Enable" : "Disable"}
                           >
                             <DashboardIcon
-                              icon={showArchived ? ArchiveArrowUpIcon : Archive01Icon}
+                              icon={showDisabled ? ArchiveArrowUpIcon : Archive01Icon}
                               size={18}
                               className="text-ink-muted"
                             />
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent side="top">
-                          {showArchived ? "Unarchive" : "Archive"}
+                          {showDisabled ? "Enable" : "Disable"}
                         </TooltipContent>
                       </Tooltip>
                     </TableCell>

@@ -23,9 +23,9 @@ type AppConfig = {
 export function App() {
   const { connected, events: wsEvents, stats, health } = useWebSocket();
   const [config, setConfig] = React.useState<AppConfig | null>(null);
-  const [showArchived, setShowArchived] = React.useState(false);
-  const [archivedEvents, setArchivedEvents] = React.useState<StoredEvent[]>([]);
-  const [archivingIds, setArchivingIds] = React.useState<Set<string>>(new Set());
+  const [showDisabled, setShowDisabled] = React.useState(false);
+  const [disabledEvents, setDisabledEvents] = React.useState<StoredEvent[]>([]);
+  const [disablingIds, setDisablingIds] = React.useState<Set<string>>(new Set());
   const [hiddenEventIds, setHiddenEventIds] = React.useState<Set<string>>(new Set());
   const [filters, setFilters] = React.useState<FilterState>({
     eventType: "all",
@@ -35,26 +35,26 @@ export function App() {
     search: "",
   });
 
-  // Fetch archived events when showArchived is true
+  // Fetch disabled events when showDisabled is true
   React.useEffect(() => {
-    if (showArchived) {
-      fetch("/api/events?archived=true")
+    if (showDisabled) {
+      fetch("/api/events?disabled=true")
         .then((res) => {
           if (!res.ok) throw new Error(`Events fetch failed: ${res.status}`);
           return res.json();
         })
-        .then((data) => setArchivedEvents(data as StoredEvent[]))
+        .then((data) => setDisabledEvents(data as StoredEvent[]))
         .catch((err) => {
-          console.warn("Failed to load archived events:", err.message);
-          setArchivedEvents([]);
+          console.warn("Failed to load disabled events:", err.message);
+          setDisabledEvents([]);
         });
     }
-  }, [showArchived]);
+  }, [showDisabled]);
 
-  // Use WebSocket events for active view, fetched events for archived view
-  // Filter out hidden events (archived from active view)
-  const events = showArchived
-    ? archivedEvents
+  // Use WebSocket events for active view, fetched events for disabled view.
+  // Filter out hidden events disabled from the active view.
+  const events = showDisabled
+    ? disabledEvents
     : wsEvents.filter((e) => !hiddenEventIds.has(e.eventId));
 
   React.useEffect(() => {
@@ -69,17 +69,17 @@ export function App() {
       });
   }, []);
 
-  const handleArchive = React.useCallback(
+  const handleDisableToggle = React.useCallback(
     async (eventId: string, originalIndex: number) => {
       // Store reference to event for potential rollback BEFORE any state changes
-      const currentEvents = showArchived ? archivedEvents : wsEvents;
+      const currentEvents = showDisabled ? disabledEvents : wsEvents;
       const removedEvent = currentEvents.find((e) => e.eventId === eventId);
 
-      // Mark row as archiving immediately — triggers CSS fade transition
-      setArchivingIds((prev) => new Set(prev).add(eventId));
+      // Mark row as changing immediately — triggers CSS fade transition
+      setDisablingIds((prev) => new Set(prev).add(eventId));
 
       // Start API call immediately (don't await yet)
-      const apiPromise = fetch(`/api/events/${encodeURIComponent(eventId)}/archive`, {
+      const apiPromise = fetch(`/api/events/${encodeURIComponent(eventId)}/disabled`, {
         method: "PATCH",
       });
 
@@ -87,8 +87,8 @@ export function App() {
       await new Promise((resolve) => setTimeout(resolve, 200));
 
       // Now hide/remove the event from the visible array
-      if (showArchived) {
-        setArchivedEvents((prev) => prev.filter((e) => e.eventId !== eventId));
+      if (showDisabled) {
+        setDisabledEvents((prev) => prev.filter((e) => e.eventId !== eventId));
       } else {
         setHiddenEventIds((prev) => new Set(prev).add(eventId));
       }
@@ -97,18 +97,18 @@ export function App() {
         const res = await apiPromise;
 
         if (!res.ok) {
-          throw new Error(`Archive request failed: ${res.status}`);
+          throw new Error(`Disable request failed: ${res.status}`);
         }
 
-        // Success — clean up archivingIds and handle view transition
-        setArchivingIds((prev) => {
+        // Success — clean up disablingIds and handle view transition
+        setDisablingIds((prev) => {
           const next = new Set(prev);
           next.delete(eventId);
           return next;
         });
 
-        // If we unarchived from archived view, unhide it in active view
-        if (showArchived) {
+        // If we enabled from disabled view, unhide it in active view
+        if (showDisabled) {
           setHiddenEventIds((prev) => {
             const next = new Set(prev);
             next.delete(eventId);
@@ -118,8 +118,8 @@ export function App() {
       } catch {
         // Rollback: re-insert event at original position
         if (removedEvent) {
-          if (showArchived) {
-            setArchivedEvents((prev) => {
+          if (showDisabled) {
+            setDisabledEvents((prev) => {
               const updated = [...prev];
               updated.splice(originalIndex, 0, removedEvent);
               return updated;
@@ -133,21 +133,21 @@ export function App() {
           }
         }
 
-        // Clean up archivingIds on failure
-        setArchivingIds((prev) => {
+        // Clean up disablingIds on failure
+        setDisablingIds((prev) => {
           const next = new Set(prev);
           next.delete(eventId);
           return next;
         });
 
         // Show error toast
-        const action = showArchived ? "Unarchive" : "Archive";
+        const action = showDisabled ? "Enable" : "Disable";
         toast.error(`${action} failed`, {
           description: `Could not ${action.toLowerCase()} this enrollment. Please try again.`,
         });
       }
     },
-    [showArchived, archivedEvents, wsEvents]
+    [showDisabled, disabledEvents, wsEvents]
   );
 
   const filteredEvents = React.useMemo(() => {
@@ -274,16 +274,16 @@ export function App() {
                 filters={filters}
                 onFiltersChange={setFilters}
                 events={events}
-                showArchived={showArchived}
-                onShowArchivedChange={setShowArchived}
+                showDisabled={showDisabled}
+                onShowDisabledChange={setShowDisabled}
               />
             </div>
             <div className="p-0">
               <EventsTable
                 events={filteredEvents}
-                showArchived={showArchived}
-                archivingIds={archivingIds}
-                onArchive={handleArchive}
+                showDisabled={showDisabled}
+                disablingIds={disablingIds}
+                onDisableToggle={handleDisableToggle}
               />
             </div>
           </div>

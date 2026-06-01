@@ -3,7 +3,7 @@ import {
   fetchEvents,
   fetchEventStats,
   insertEvent,
-  toggleArchive,
+  toggleDisabled,
 } from "./events";
 import type { StoredEvent } from "./types";
 
@@ -166,7 +166,7 @@ describe("events D1 storage", () => {
       );
     });
 
-    it("filters out archived records by default", async () => {
+    it("filters out disabled records by default", async () => {
       all.mockResolvedValue({ results: [] });
 
       await fetchEvents(mockEnv, {});
@@ -174,12 +174,12 @@ describe("events D1 storage", () => {
       expect(prepare).toHaveBeenCalledWith(expect.stringContaining("is_archived = 0"));
     });
 
-    it("includes archived records when archived=true", async () => {
+    it("returns only disabled records when disabled=true", async () => {
       all.mockResolvedValue({ results: [] });
 
-      await fetchEvents(mockEnv, { archived: true });
+      await fetchEvents(mockEnv, { disabled: true });
 
-      expect(prepare).toHaveBeenCalledWith(expect.not.stringContaining("is_archived"));
+      expect(prepare).toHaveBeenCalledWith(expect.stringContaining("is_archived = 1"));
     });
   });
 
@@ -210,42 +210,42 @@ describe("events D1 storage", () => {
     });
   });
 
-  describe("toggleArchive", () => {
-    it("toggles archive state and returns updated record", async () => {
+  describe("toggleDisabled", () => {
+    it("toggles disable state and returns updated record", async () => {
       run.mockResolvedValue({ success: true, meta: { changes: 1 } });
       first.mockResolvedValue({
         event_id: "test-event-1",
         is_archived: 1,
       });
 
-      const result = await toggleArchive(mockEnv, "test-event-1");
+      const result = await toggleDisabled(mockEnv, "test-event-1");
 
       expect(prepare).toHaveBeenCalledWith(expect.stringContaining("UPDATE events"));
       expect(prepare).toHaveBeenCalledWith(expect.stringContaining("SET is_archived = 1 - is_archived"));
       expect(prepare).toHaveBeenCalledWith(expect.stringContaining("SELECT event_id, is_archived"));
       expect(bind).toHaveBeenCalledWith("test-event-1");
-      expect(result).toEqual({ eventId: "test-event-1", isArchived: true });
+      expect(result).toEqual({ eventId: "test-event-1", disabled: true });
     });
 
     it("returns null when event not found", async () => {
       run.mockResolvedValue({ success: true, meta: { changes: 0 } });
       first.mockResolvedValue(null);
 
-      const result = await toggleArchive(mockEnv, "nonexistent");
+      const result = await toggleDisabled(mockEnv, "nonexistent");
 
       expect(result).toBeNull();
     });
 
-    it("returns isArchived: false when toggled to unarchived", async () => {
+    it("returns disabled: false when toggled back to enabled", async () => {
       run.mockResolvedValue({ success: true, meta: { changes: 1 } });
       first.mockResolvedValue({
         event_id: "test-event-1",
         is_archived: 0,
       });
 
-      const result = await toggleArchive(mockEnv, "test-event-1");
+      const result = await toggleDisabled(mockEnv, "test-event-1");
 
-      expect(result).toEqual({ eventId: "test-event-1", isArchived: false });
+      expect(result).toEqual({ eventId: "test-event-1", disabled: false });
     });
   });
 

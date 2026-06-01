@@ -8,7 +8,7 @@ import {
   fetchEvents,
   fetchEventStats,
   insertEvent,
-  toggleArchive,
+  toggleDisabled,
   type FetchEventsOptions,
 } from "./events";
 
@@ -32,7 +32,7 @@ const PACKAGE_VERSION =
   typeof __PACKAGE_VERSION__ === "string" ? __PACKAGE_VERSION__ : "0.0.0-dev";
 
 const API_EVENTS_PREFIX = "/api/events/";
-const ARCHIVE_SUFFIX = "/archive";
+const DISABLED_SUFFIX = "/disabled";
 
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
@@ -418,26 +418,26 @@ async function handleEvents(request: Request, env: Env): Promise<Response> {
         ? timeRangeParam
         : undefined,
     failedOnly: url.searchParams.get("failedOnly") === "true",
-    archived: url.searchParams.get("archived") === "true",
+    disabled: url.searchParams.get("disabled") === "true",
   };
 
   const validEvents = await fetchEvents(env, options);
   return json(validEvents, 200, request);
 }
 
-// PATCH /api/events/:id/archive
-async function handleArchiveToggle(request: Request, env: Env, eventId: string): Promise<Response> {
+// PATCH /api/events/:id/disabled
+async function handleDisabledToggle(request: Request, env: Env, eventId: string): Promise<Response> {
   if (!env.DB) return databaseUnavailable(request);
 
   try {
-    const result = await toggleArchive(env, eventId);
+    const result = await toggleDisabled(env, eventId);
     if (!result) {
       return json({ error: "Event not found" }, 404, request);
     }
     return json(result, 200, request);
   } catch (error) {
-    console.error("Archive toggle failed:", error);
-    return json({ error: "Archive failed" }, 500, request);
+    console.error("Disabled toggle failed:", error);
+    return json({ error: "Disable failed" }, 500, request);
   }
 }
 
@@ -571,13 +571,13 @@ export const app = {
     if (url.pathname === "/api/events" && request.method === "GET") {
       return handleEvents(request, env);
     }
-    if (url.pathname.startsWith(API_EVENTS_PREFIX) && url.pathname.endsWith(ARCHIVE_SUFFIX) && request.method === "PATCH") {
+    if (url.pathname.startsWith(API_EVENTS_PREFIX) && url.pathname.endsWith(DISABLED_SUFFIX) && request.method === "PATCH") {
       const encodedEventId = url.pathname.slice(
         API_EVENTS_PREFIX.length,
-        -ARCHIVE_SUFFIX.length,
+        -DISABLED_SUFFIX.length,
       );
       const eventId = decodeURIComponent(encodedEventId);
-      return handleArchiveToggle(request, env, eventId);
+      return handleDisabledToggle(request, env, eventId);
     }
     if (url.pathname === "/api/stats" && request.method === "GET") {
       return handleStats(request, env);

@@ -23,8 +23,8 @@ interface FiltersProps {
   filters: FilterState;
   onFiltersChange: (filters: FilterState) => void;
   events: StoredEvent[];
-  showArchived: boolean;
-  onShowArchivedChange: (showArchived: boolean) => void;
+  showDisabled: boolean;
+  onShowDisabledChange: (showDisabled: boolean) => void;
 }
 
 const DEFAULT_FILTERS: FilterState = {
@@ -35,7 +35,7 @@ const DEFAULT_FILTERS: FilterState = {
   search: "",
 };
 
-export function Filters({ filters, onFiltersChange, events, showArchived, onShowArchivedChange }: FiltersProps) {
+export function Filters({ filters, onFiltersChange, events, showDisabled, onShowDisabledChange }: FiltersProps) {
   const macOSVersions = React.useMemo(() => {
     const versions = new Set(events.map((e) => e.payload.macOSVersion));
     return Array.from(versions).sort().reverse();
@@ -180,10 +180,10 @@ export function Filters({ filters, onFiltersChange, events, showArchived, onShow
         </SelectContent>
       </Select>
 
-      {/* Active/Archived toggle */}
+      {/* Active/Disabled toggle */}
       <Tabs
-        value={showArchived ? "archived" : "active"}
-        onValueChange={(v) => onShowArchivedChange(v === "archived")}
+        value={showDisabled ? "disabled" : "active"}
+        onValueChange={(v) => onShowDisabledChange(v === "disabled")}
       >
         <TabsList className="h-10 bg-control border border-edge-subtle rounded-lg p-1">
           <TabsTrigger
@@ -193,10 +193,10 @@ export function Filters({ filters, onFiltersChange, events, showArchived, onShow
             Active
           </TabsTrigger>
           <TabsTrigger
-            value="archived"
+            value="disabled"
             className="h-8 px-4 text-sm font-medium rounded-md data-[state=active]:bg-surface data-[state=active]:shadow-sm data-[state=active]:text-ink text-ink-muted hover:text-ink"
           >
-            Archived
+            Disabled
           </TabsTrigger>
         </TabsList>
       </Tabs>

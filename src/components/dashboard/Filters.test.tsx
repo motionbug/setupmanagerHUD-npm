@@ -31,36 +31,36 @@ const mockEvents: StoredEvent[] = [
   },
 ];
 
-describe("Filters - Archive Toggle (UI-01)", () => {
-  it("renders Active and Archived tabs", () => {
+describe("Filters - Disable Toggle (UI-01)", () => {
+  it("renders Active and Disabled tabs", () => {
     const onFiltersChange = vi.fn();
-    const onShowArchivedChange = vi.fn();
+    const onShowDisabledChange = vi.fn();
 
     render(
       <Filters
         filters={DEFAULT_FILTERS}
         onFiltersChange={onFiltersChange}
         events={mockEvents}
-        showArchived={false}
-        onShowArchivedChange={onShowArchivedChange}
+        showDisabled={false}
+        onShowDisabledChange={onShowDisabledChange}
       />
     );
 
     expect(screen.getByRole("tab", { name: /active/i })).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: /archived/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /disabled/i })).toBeInTheDocument();
   });
 
-  it("defaults to Active tab when showArchived is false", () => {
+  it("defaults to Active tab when showDisabled is false", () => {
     const onFiltersChange = vi.fn();
-    const onShowArchivedChange = vi.fn();
+    const onShowDisabledChange = vi.fn();
 
     render(
       <Filters
         filters={DEFAULT_FILTERS}
         onFiltersChange={onFiltersChange}
         events={mockEvents}
-        showArchived={false}
-        onShowArchivedChange={onShowArchivedChange}
+        showDisabled={false}
+        onShowDisabledChange={onShowDisabledChange}
       />
     );
 
@@ -68,63 +68,63 @@ describe("Filters - Archive Toggle (UI-01)", () => {
     expect(activeTab).toHaveAttribute("data-state", "active");
   });
 
-  it("shows Archived tab as active when showArchived is true", () => {
+  it("shows Disabled tab as active when showDisabled is true", () => {
     const onFiltersChange = vi.fn();
-    const onShowArchivedChange = vi.fn();
+    const onShowDisabledChange = vi.fn();
 
     render(
       <Filters
         filters={DEFAULT_FILTERS}
         onFiltersChange={onFiltersChange}
         events={mockEvents}
-        showArchived={true}
-        onShowArchivedChange={onShowArchivedChange}
+        showDisabled={true}
+        onShowDisabledChange={onShowDisabledChange}
       />
     );
 
-    const archivedTab = screen.getByRole("tab", { name: /archived/i });
-    expect(archivedTab).toHaveAttribute("data-state", "active");
+    const disabledTab = screen.getByRole("tab", { name: /disabled/i });
+    expect(disabledTab).toHaveAttribute("data-state", "active");
   });
 
-  it("calls onShowArchivedChange(true) when Archived tab clicked", async () => {
+  it("calls onShowDisabledChange(true) when Disabled tab clicked", async () => {
     const user = userEvent.setup();
     const onFiltersChange = vi.fn();
-    const onShowArchivedChange = vi.fn();
+    const onShowDisabledChange = vi.fn();
 
     render(
       <Filters
         filters={DEFAULT_FILTERS}
         onFiltersChange={onFiltersChange}
         events={mockEvents}
-        showArchived={false}
-        onShowArchivedChange={onShowArchivedChange}
+        showDisabled={false}
+        onShowDisabledChange={onShowDisabledChange}
       />
     );
 
-    const archivedTab = screen.getByRole("tab", { name: /archived/i });
-    await user.click(archivedTab);
+    const disabledTab = screen.getByRole("tab", { name: /disabled/i });
+    await user.click(disabledTab);
 
-    expect(onShowArchivedChange).toHaveBeenCalledWith(true);
+    expect(onShowDisabledChange).toHaveBeenCalledWith(true);
   });
 
-  it("calls onShowArchivedChange(false) when Active tab clicked from Archived view", async () => {
+  it("calls onShowDisabledChange(false) when Active tab clicked from Disabled view", async () => {
     const user = userEvent.setup();
     const onFiltersChange = vi.fn();
-    const onShowArchivedChange = vi.fn();
+    const onShowDisabledChange = vi.fn();
 
     render(
       <Filters
         filters={DEFAULT_FILTERS}
         onFiltersChange={onFiltersChange}
         events={mockEvents}
-        showArchived={true}
-        onShowArchivedChange={onShowArchivedChange}
+        showDisabled={true}
+        onShowDisabledChange={onShowDisabledChange}
       />
     );
 
     const activeTab = screen.getByRole("tab", { name: /active/i });
     await user.click(activeTab);
 
-    expect(onShowArchivedChange).toHaveBeenCalledWith(false);
+    expect(onShowDisabledChange).toHaveBeenCalledWith(false);
   });
 });
