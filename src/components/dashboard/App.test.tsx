@@ -77,7 +77,7 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           }),
         });
       }
-      if (url.includes("/disabled")) {
+      if (url === "/api/records/visibility") {
         // Delay response to verify UI updates before API completes
         return new Promise((resolve) =>
           setTimeout(() => resolve({ ok: true, json: () => Promise.resolve({}) }), 200)
@@ -124,7 +124,7 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           }),
         });
       }
-      if (url.includes("/disabled")) {
+      if (url === "/api/records/visibility") {
         return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
@@ -164,7 +164,7 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           }),
         });
       }
-      if (url.includes("/disabled")) {
+      if (url === "/api/records/visibility") {
         return Promise.resolve({ ok: false, status: 500 });
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
@@ -212,7 +212,7 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           }),
         });
       }
-      if (url.includes("disabled=true")) {
+      if (url === "/api/records?state=hidden") {
         return Promise.resolve({
           ok: true,
           json: () => Promise.resolve([
@@ -237,7 +237,7 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           ]),
         });
       }
-      if (url.includes("/disabled")) {
+      if (url === "/api/records/visibility") {
         return Promise.resolve({ ok: false, status: 500 });
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
@@ -272,11 +272,11 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
     }, { timeout: 3000 });
   });
 
-  it("uses encodeURIComponent for eventId in disable request URL", async () => {
+  it("keeps eventId and blocker-sensitive words out of the disable request URL", async () => {
     const user = userEvent.setup();
     const fetchSpy = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({}) });
 
-    (global.fetch as any).mockImplementation((url: string) => {
+    (global.fetch as any).mockImplementation((url: string, init?: RequestInit) => {
       if (url.includes("/api/config")) {
         return Promise.resolve({
           ok: true,
@@ -289,8 +289,8 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
           }),
         });
       }
-      if (url.includes("/disabled")) {
-        fetchSpy(url);
+      if (url === "/api/records/visibility") {
+        fetchSpy(url, init);
         return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
       }
       return Promise.resolve({ ok: true, json: () => Promise.resolve([]) });
@@ -311,11 +311,14 @@ describe("App - Optimistic UI and Rollback (UI-04, UI-05)", () => {
       expect(fetchSpy).toHaveBeenCalled();
     });
 
-    // Verify URL is properly formatted with encodeURIComponent
-    // The test eventId is "test-event-1" which doesn't contain special chars,
-    // but real eventIds like "com.jamf.setupmanager.started:SERIAL:timestamp:uuid"
-    // would have colons encoded as %3A
-    const callUrl = fetchSpy.mock.calls[0][0];
-    expect(callUrl).toBe("/api/events/test-event-1/disabled");
+    const [callUrl, init] = fetchSpy.mock.calls[0];
+    expect(callUrl).toBe("/api/records/visibility");
+    expect(callUrl).not.toContain("/events/");
+    expect(callUrl).not.toContain("disabled");
+    expect(init).toEqual(expect.objectContaining({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ eventId: "test-event-1", hidden: true }),
+    }));
   });
 });

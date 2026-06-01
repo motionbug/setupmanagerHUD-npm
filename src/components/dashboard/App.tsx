@@ -38,7 +38,7 @@ export function App() {
   // Fetch disabled events when showDisabled is true
   React.useEffect(() => {
     if (showDisabled) {
-      fetch("/api/events?disabled=true")
+      fetch("/api/records?state=hidden")
         .then((res) => {
           if (!res.ok) throw new Error(`Events fetch failed: ${res.status}`);
           return res.json();
@@ -79,8 +79,10 @@ export function App() {
       setDisablingIds((prev) => new Set(prev).add(eventId));
 
       // Start API call immediately (don't await yet)
-      const apiPromise = fetch(`/api/events/${encodeURIComponent(eventId)}/disabled`, {
-        method: "PATCH",
+      const apiPromise = fetch("/api/records/visibility", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ eventId, hidden: !showDisabled }),
       });
 
       // Delay visual removal by 200ms to let CSS fade complete

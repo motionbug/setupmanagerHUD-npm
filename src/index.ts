@@ -8,7 +8,7 @@ import {
   fetchEvents,
   fetchEventStats,
   insertEvent,
-  toggleDisabled,
+  setDisabledState,
   type FetchEventsOptions,
 } from "./events";
 
@@ -31,8 +31,8 @@ declare const __PACKAGE_VERSION__: string | undefined;
 const PACKAGE_VERSION =
   typeof __PACKAGE_VERSION__ === "string" ? __PACKAGE_VERSION__ : "0.0.0-dev";
 
-const API_EVENTS_PREFIX = "/api/events/";
-const DISABLED_SUFFIX = "/disabled";
+const API_RECORDS_PATH = "/api/records";
+const API_RECORD_VISIBILITY_PATH = "/api/records/visibility";
 
 const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
@@ -381,24 +381,25 @@ export async function handleWebhook(request: Request, env: Env): Promise<Respons
 
   await insertEvent(env, storedEvent);
 
-  const roomId = env.DASHBOARD_ROOM.idFromName("main");
-  const room = env.DASHBOARD_ROOM.get(roomId);
-  await room.fetch("http://internal/broadcast", {
-    method: "POST",
-    body: JSON.stringify({ type: "setup-manager-event", data: storedEvent }),
-  });
+  await broadcastToRoom(env, { type: "setup-manager-event", data: storedEvent });
 
   return json({ success: true, eventId }, 200, request);
 }
 
-// GET /api/events
-async function handleEvents(request: Request, env: Env): Promise<Response> {
-  if (!env.DB) return databaseUnavailable(request);
+async function broadcastToRoom(env: Env, message: unknown): Promise<void> {
+  const roomId = env.DASHBOARD_ROOM.idFromName("main");
+  const room = env.DASHBOARD_ROOM.get(roomId);
+  await room.fetch("http://internal/broadcast", {
+    method: "POST",
+    body: JSON.stringify(message),
+  });
+}
 
-  const url = new URL(request.url);
+function getEventListOptions(url: URL): FetchEventsOptions {
   const eventTypeParam = url.searchParams.get("eventType");
   const timeRangeParam = url.searchParams.get("timeRange");
-  const options: FetchEventsOptions = {
+
+  return {
     limit: parseInt(url.searchParams.get("limit") || "100", 10),
     offset: parseInt(url.searchParams.get("offset") || "0", 10),
     eventType:
@@ -418,22 +419,79 @@ async function handleEvents(request: Request, env: Env): Promise<Response> {
         ? timeRangeParam
         : undefined,
     failedOnly: url.searchParams.get("failedOnly") === "true",
-    disabled: url.searchParams.get("disabled") === "true",
+    disabled:
+      url.searchParams.get("state") === "hidden" ||
+      url.searchParams.get("disabled") === "true",
   };
+}
+
+// GET /api/events
+async function handleEvents(request: Request, env: Env): Promise<Response> {
+  if (!env.DB) return databaseUnavailable(request);
+
+  const url = new URL(request.url);
+  const options = getEventListOptions(url);
 
   const validEvents = await fetchEvents(env, options);
   return json(validEvents, 200, request);
 }
 
-// PATCH /api/events/:id/disabled
-async function handleDisabledToggle(request: Request, env: Env, eventId: string): Promise<Response> {
+// GET /api/records?state=hidden
+async function handleRecords(request: Request, env: Env): Promise<Response> {
+  if (!env.DB) return databaseUnavailable(request);
+
+  const url = new URL(request.url);
+  const options = getEventListOptions(url);
+  options.disabled = url.searchParams.get("state") === "hidden";
+
+  const validEvents = await fetchEvents(env, options);
+  return json(validEvents, 200, request);
+}
+
+// POST /api/records/visibility
+async function handleVisibilityToggle(request: Request, env: Env): Promise<Response> {
   if (!env.DB) return databaseUnavailable(request);
 
   try {
-    const result = await toggleDisabled(env, eventId);
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "Invalid JSON payload" }, 400, request);
+    }
+
+    const eventId =
+      body &&
+      typeof body === "object" &&
+      "eventId" in body &&
+      typeof body.eventId === "string"
+        ? body.eventId
+        : null;
+    const hidden =
+      body &&
+      typeof body === "object" &&
+      "hidden" in body &&
+      typeof body.hidden === "boolean"
+        ? body.hidden
+        : null;
+
+    if (!eventId) {
+      return json({ error: "eventId is required" }, 400, request);
+    }
+    if (hidden === null) {
+      return json({ error: "hidden is required" }, 400, request);
+    }
+
+    const result = await setDisabledState(env, eventId, hidden);
     if (!result) {
       return json({ error: "Event not found" }, 404, request);
     }
+    await broadcastToRoom(env, {
+      type: "record-visibility",
+      eventId: result.eventId,
+      hidden: result.disabled,
+      timestamp: Date.now(),
+    });
     return json(result, 200, request);
   } catch (error) {
     console.error("Disabled toggle failed:", error);
@@ -571,13 +629,11 @@ export const app = {
     if (url.pathname === "/api/events" && request.method === "GET") {
       return handleEvents(request, env);
     }
-    if (url.pathname.startsWith(API_EVENTS_PREFIX) && url.pathname.endsWith(DISABLED_SUFFIX) && request.method === "PATCH") {
-      const encodedEventId = url.pathname.slice(
-        API_EVENTS_PREFIX.length,
-        -DISABLED_SUFFIX.length,
-      );
-      const eventId = decodeURIComponent(encodedEventId);
-      return handleDisabledToggle(request, env, eventId);
+    if (url.pathname === API_RECORDS_PATH && request.method === "GET") {
+      return handleRecords(request, env);
+    }
+    if (url.pathname === API_RECORD_VISIBILITY_PATH && request.method === "POST") {
+      return handleVisibilityToggle(request, env);
     }
     if (url.pathname === "/api/stats" && request.method === "GET") {
       return handleStats(request, env);

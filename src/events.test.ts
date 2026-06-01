@@ -3,7 +3,7 @@ import {
   fetchEvents,
   fetchEventStats,
   insertEvent,
-  toggleDisabled,
+  setDisabledState,
 } from "./events";
 import type { StoredEvent } from "./types";
 
@@ -210,19 +210,20 @@ describe("events D1 storage", () => {
     });
   });
 
-  describe("toggleDisabled", () => {
-    it("toggles disable state and returns updated record", async () => {
+  describe("setDisabledState", () => {
+    it("sets disable state and returns updated record", async () => {
       run.mockResolvedValue({ success: true, meta: { changes: 1 } });
       first.mockResolvedValue({
         event_id: "test-event-1",
         is_archived: 1,
       });
 
-      const result = await toggleDisabled(mockEnv, "test-event-1");
+      const result = await setDisabledState(mockEnv, "test-event-1", true);
 
       expect(prepare).toHaveBeenCalledWith(expect.stringContaining("UPDATE events"));
-      expect(prepare).toHaveBeenCalledWith(expect.stringContaining("SET is_archived = 1 - is_archived"));
+      expect(prepare).toHaveBeenCalledWith(expect.stringContaining("SET is_archived = ?"));
       expect(prepare).toHaveBeenCalledWith(expect.stringContaining("SELECT event_id, is_archived"));
+      expect(bind).toHaveBeenCalledWith(1, "test-event-1");
       expect(bind).toHaveBeenCalledWith("test-event-1");
       expect(result).toEqual({ eventId: "test-event-1", disabled: true });
     });
@@ -231,20 +232,21 @@ describe("events D1 storage", () => {
       run.mockResolvedValue({ success: true, meta: { changes: 0 } });
       first.mockResolvedValue(null);
 
-      const result = await toggleDisabled(mockEnv, "nonexistent");
+      const result = await setDisabledState(mockEnv, "nonexistent", true);
 
       expect(result).toBeNull();
     });
 
-    it("returns disabled: false when toggled back to enabled", async () => {
+    it("returns disabled: false when set back to enabled", async () => {
       run.mockResolvedValue({ success: true, meta: { changes: 1 } });
       first.mockResolvedValue({
         event_id: "test-event-1",
         is_archived: 0,
       });
 
-      const result = await toggleDisabled(mockEnv, "test-event-1");
+      const result = await setDisabledState(mockEnv, "test-event-1", false);
 
+      expect(bind).toHaveBeenCalledWith(0, "test-event-1");
       expect(result).toEqual({ eventId: "test-event-1", disabled: false });
     });
   });

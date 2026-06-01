@@ -61,6 +61,17 @@ export function useWebSocket() {
           });
           break;
 
+        case "record-visibility":
+          if (message.hidden === true && typeof message.eventId === "string") {
+            setState((prev) => ({
+              ...prev,
+              events: prev.events.filter((e) => e.eventId !== message.eventId),
+            }));
+          } else if (message.hidden === false) {
+            ws.send(JSON.stringify({ type: "request-history", limit: 200 }));
+          }
+          break;
+
         case "connected":
         case "pong":
           break;

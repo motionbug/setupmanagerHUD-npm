@@ -281,14 +281,15 @@ export async function fetchEventStats(env: EventsEnv): Promise<EventStats> {
   };
 }
 
-export async function toggleDisabled(
+export async function setDisabledState(
   env: EventsEnv,
-  eventId: string
+  eventId: string,
+  disabled: boolean
 ): Promise<{ eventId: string; disabled: boolean } | null> {
   const updateResult = await env.DB.prepare(
-    "UPDATE events SET is_archived = 1 - is_archived WHERE event_id = ?"
+    "UPDATE events SET is_archived = ? WHERE event_id = ?"
   )
-    .bind(eventId)
+    .bind(disabled ? 1 : 0, eventId)
     .run();
 
   if (updateResult.meta?.changes === 0) {
