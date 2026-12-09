@@ -32,8 +32,9 @@ database_id = "setupmanagerhud-events"
 # Webhook token authentication (required for /webhook)
 # Set this with: npx wrangler secret put WEBHOOK_TOKEN
 
-# Cloudflare Access JWT validation (optional but recommended)
-# Set these to enable Access JWT verification on dashboard routes.
+# Cloudflare Access JWT validation (REQUIRED)
+# Dashboard, API and WebSocket routes return 503 until these are set.
+# For local development only, set ALLOW_UNAUTHENTICATED_DASHBOARD=true in .dev.vars.
 # The webhook endpoint (/webhook) remains network-reachable for devices,
 # but the Worker rejects requests unless the Authorization header token matches
 # WEBHOOK_TOKEN. Setup Manager sends the raw token; Bearer tokens are also accepted.
