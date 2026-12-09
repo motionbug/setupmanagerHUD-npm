@@ -161,3 +161,27 @@ test("uses WEBHOOK_SECRET as fallback when WEBHOOK_TOKEN is undefined", async ()
 
   expect(response.status).toBe(200);
 });
+
+test("rejects oversized body even when Content-Length is absent", async () => {
+  // Simulate chunked transfer: a stream body has no Content-Length header.
+  const big = new TextEncoder().encode(
+    JSON.stringify({ ...VALID_PAYLOAD, padding: "x".repeat(20_000) }),
+  );
+  const stream = new ReadableStream({
+    start(controller) {
+      for (let i = 0; i < big.length; i += 1024) controller.enqueue(big.slice(i, i + 1024));
+      controller.close();
+    },
+  });
+  const request = new Request("https://example.com/webhook", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer expected-token" },
+    body: stream,
+    // @ts-expect-error duplex is required for stream bodies but missing from older lib types
+    duplex: "half",
+  });
+  expect(request.headers.get("Content-Length")).toBeNull();
+
+  const response = await handleWebhook(request, createEnv({ WEBHOOK_TOKEN: "expected-token" }));
+  expect(response.status).toBe(413);
+});

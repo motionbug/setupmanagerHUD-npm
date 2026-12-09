@@ -143,28 +143,46 @@ describe("validateAccessJwt", () => {
   };
 
   describe("when Access is not configured", () => {
-    it("returns null when CF_ACCESS_AUD not set", async () => {
+    it("fails closed with 503 when CF_ACCESS_AUD not set", async () => {
       const request = new Request("https://example.com/api/events");
       const result = await validateAccessJwt(request, {
         ...mockEnvWithoutAccess,
         CF_ACCESS_TEAM_DOMAIN: "test.cloudflareaccess.com",
       });
-      expect(result).toBeNull();
+      expect(result?.status).toBe(503);
     });
 
-    it("returns null when CF_ACCESS_TEAM_DOMAIN not set", async () => {
+    it("fails closed with 503 when CF_ACCESS_TEAM_DOMAIN not set", async () => {
       const request = new Request("https://example.com/api/events");
       const result = await validateAccessJwt(request, {
         ...mockEnvWithoutAccess,
         CF_ACCESS_AUD: "test-aud",
       });
+      expect(result?.status).toBe(503);
+    });
+
+    it("fails closed with 503 when both env vars not set", async () => {
+      const request = new Request("https://example.com/api/events");
+      const result = await validateAccessJwt(request, mockEnvWithoutAccess);
+      expect(result?.status).toBe(503);
+    });
+
+    it("allows access only with explicit ALLOW_UNAUTHENTICATED_DASHBOARD opt-out", async () => {
+      const request = new Request("https://example.com/api/events");
+      const result = await validateAccessJwt(request, {
+        ...mockEnvWithoutAccess,
+        ALLOW_UNAUTHENTICATED_DASHBOARD: "true",
+      });
       expect(result).toBeNull();
     });
 
-    it("returns null when both env vars not set", async () => {
+    it("does not treat non-'true' opt-out values as enabled", async () => {
       const request = new Request("https://example.com/api/events");
-      const result = await validateAccessJwt(request, mockEnvWithoutAccess);
-      expect(result).toBeNull();
+      const result = await validateAccessJwt(request, {
+        ...mockEnvWithoutAccess,
+        ALLOW_UNAUTHENTICATED_DASHBOARD: "1",
+      });
+      expect(result?.status).toBe(503);
     });
   });
 

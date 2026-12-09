@@ -2,4 +2,6 @@
 WEBHOOK_TOKEN=replace-with-a-local-test-token
 
 # Cloudflare Access is handled at the network edge in production.
-# Leave CF_ACCESS_AUD and CF_ACCESS_TEAM_DOMAIN unset for local development.
+# Leave CF_ACCESS_AUD and CF_ACCESS_TEAM_DOMAIN unset for local development and
+# opt out of the Access check explicitly. NEVER set this in production.
+ALLOW_UNAUTHENTICATED_DASHBOARD=true

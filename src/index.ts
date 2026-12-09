@@ -22,6 +22,8 @@ export interface Env {
   WEBHOOK_SECRET?: string;
   CF_ACCESS_AUD?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
+  /** Set to "true" to skip Access JWT validation (local development only). */
+  ALLOW_UNAUTHENTICATED_DASHBOARD?: string;
   APP_TITLE?: string;
   LOGO_URL?: string;
 }
@@ -180,8 +182,18 @@ async function validateAccessJwt(
   const aud = env.CF_ACCESS_AUD;
   const teamDomain = env.CF_ACCESS_TEAM_DOMAIN;
 
-  // If not configured, skip validation
-  if (!aud || !teamDomain) return null;
+  // Fail closed: an unconfigured deployment must not expose the dashboard/API.
+  // Local development can opt out explicitly via ALLOW_UNAUTHENTICATED_DASHBOARD.
+  if (!aud || !teamDomain) {
+    if (env.ALLOW_UNAUTHENTICATED_DASHBOARD === "true") return null;
+    console.error(
+      "SECURITY: CF_ACCESS_AUD and CF_ACCESS_TEAM_DOMAIN are not set; refusing dashboard/API access",
+    );
+    return new Response(
+      "Dashboard access is not configured. Set CF_ACCESS_AUD and CF_ACCESS_TEAM_DOMAIN.",
+      { status: 503 },
+    );
+  }
 
   const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
   if (!jwt) {
@@ -310,6 +322,31 @@ function logWebhookRejection(
   });
 }
 
+/** Reads the request body as text, returning null if it exceeds `limit` bytes. */
+async function readBodyWithLimit(request: Request, limit: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const buffer = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    buffer.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(buffer);
+}
+
 // POST /webhook
 export async function handleWebhook(request: Request, env: Env): Promise<Response> {
   // Reject oversized payloads before parsing
@@ -352,9 +389,19 @@ export async function handleWebhook(request: Request, env: Env): Promise<Respons
     return json({ error: "Unauthorized" }, 401, request);
   }
 
+  // Enforce the size limit on the actual body, not just the Content-Length
+  // header (which may be absent, e.g. chunked transfer encoding).
+  const body = await readBodyWithLimit(request, MAX_WEBHOOK_PAYLOAD_SIZE);
+  if (body === null) {
+    logWebhookRejection(request, "payload_too_large", {
+      maxPayloadSize: MAX_WEBHOOK_PAYLOAD_SIZE,
+    });
+    return json({ error: "Payload too large" }, 413, request);
+  }
+
   let payload: unknown;
   try {
-    payload = await request.json();
+    payload = JSON.parse(body);
   } catch {
     logWebhookRejection(request, "invalid_json");
     return json({ error: "Invalid JSON payload" }, 400, request);
@@ -622,7 +669,7 @@ export const app = {
       return handleWebhook(request, env);
     }
 
-    // All other routes require Cloudflare Access JWT (if configured)
+    // All other routes require a valid Cloudflare Access JWT
     const accessDenied = await validateAccessJwt(request, env);
     if (accessDenied) return withSecurityHeaders(accessDenied);
 

@@ -42,6 +42,8 @@ function createEnv(existingEventId: string): Env {
       fetch: async () => new Response("Not Found", { status: 404 }),
     } as unknown as Fetcher,
     WEBHOOK_TOKEN: "test-token",
+    // Route tests exercise handler logic; Access validation is covered in index.test.ts.
+    ALLOW_UNAUTHENTICATED_DASHBOARD: "true",
     get _broadcastBody() {
       return broadcastBody;
     },
