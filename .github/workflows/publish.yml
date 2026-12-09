@@ -13,15 +13,17 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
           registry-url: 'https://registry.npmjs.org'
           # No dependency cache in the release job: a poisoned cache could run
-          # code in a job that holds OIDC publish rights.
+          # code in a job that holds OIDC publish rights. setup-node >=v5 can
+          # enable caching automatically, so disable it explicitly.
+          package-manager-cache: false
 
       - name: Upgrade npm for Trusted Publishing
         run: npm install -g npm@^11  # trusted publishing needs >=11.5.1; npm 12 is a separate upgrade

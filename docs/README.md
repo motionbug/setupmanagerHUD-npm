@@ -24,16 +24,20 @@ it does, publishing is skipped.
    ```bash
    npm run test:all
    ```
-2. Bump the package version:
+2. Bump the package version. Use `major` for any change that breaks existing
+   deployments (new required config, removed routes, changed auth behaviour):
    ```bash
-   npm version patch
+   npm version patch   # or minor / major
    ```
 3. Push the commit and tag:
    ```bash
    git push origin main --tags
    ```
 4. Confirm the GitHub Action published the package.
-5. Update the starter repo dependency if needed.
+5. Create a GitHub Release for the tag with user-facing notes. For major
+   versions, lead with the breaking change and the upgrade steps.
+6. Update the starter repo dependency, and for breaking changes its
+   `docs/upgrading.md` and README notice.
 
 ### Manual publishing
 
