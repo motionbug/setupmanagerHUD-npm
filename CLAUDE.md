@@ -96,7 +96,7 @@ Key security measures in this codebase:
 
 Two test suites with different Vitest configs:
 
-**Worker tests** (`npm test`) — run in Cloudflare runtime via `@cloudflare/vitest-pool-workers`:
+**Worker tests** (`npm test`) — run in Cloudflare runtime via `@cloudflare/vitest-plugin`:
 - `src/index.test.ts` — Worker routes, CORS, health endpoint
 - `src/events.test.ts` — D1 persistence helpers
 - `src/types.test.ts` — Webhook payload validation
